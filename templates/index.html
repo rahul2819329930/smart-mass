@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Mass - BMI Calculator</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  {% set imperial = form.get('units') == 'imperial' %}
+  <main class="container">
+    <header>
+      <h1>Smart Mass</h1>
+      <p class="subtitle">Check your Body Mass Index (BMI) in seconds.</p>
+    </header>
+
+    <!-- Input form -->
+    <section class="card">
+      <form method="post" action="{{ url_for('calculate') }}">
+        <div class="units">
+          <label><input type="radio" name="units" value="metric" {% if not imperial %}checked{% endif %}> Metric (cm, kg)</label>
+          <label><input type="radio" name="units" value="imperial" {% if imperial %}checked{% endif %}> Imperial (ft, lb)</label>
+        </div>
+
+        <label class="field">Age (years)
+          <input type="number" name="age" min="2" max="120" step="1" required value="{{ form.get('age', '') }}">
+        </label>
+
+        <div class="group" data-units="metric" {% if imperial %}hidden{% endif %}>
+          <label class="field">Height (cm)
+            <input type="number" name="height_cm" step="0.1" min="50" max="250" required
+                   value="{{ form.get('height_cm', '') }}" {% if imperial %}disabled{% endif %}>
+          </label>
+          <label class="field">Weight (kg)
+            <input type="number" name="weight_kg" step="0.1" min="2" max="350" required
+                   value="{{ form.get('weight_kg', '') }}" {% if imperial %}disabled{% endif %}>
+          </label>
+        </div>
+
+        <div class="group" data-units="imperial" {% if not imperial %}hidden{% endif %}>
+          <div class="row">
+            <label class="field">Height (ft)
+              <input type="number" name="height_ft" step="1" min="1" max="8" required
+                     value="{{ form.get('height_ft', '') }}" {% if not imperial %}disabled{% endif %}>
+            </label>
+            <label class="field">(in)
+              <input type="number" name="height_in" step="0.1" min="0" max="11.9"
+                     value="{{ form.get('height_in', '') }}" {% if not imperial %}disabled{% endif %}>
+            </label>
+          </div>
+          <label class="field">Weight (lb)
+            <input type="number" name="weight_lb" step="0.1" min="4" max="770" required
+                   value="{{ form.get('weight_lb', '') }}" {% if not imperial %}disabled{% endif %}>
+          </label>
+        </div>
+
+        <button type="submit">Calculate BMI</button>
+      </form>
+
+      {% if errors %}
+        <ul class="errors">
+          {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+
+    <!-- Result -->
+    {% if result %}
+    <section class="card result">
+      <div class="bmi-line">
+        <div>
+          <span class="label">Your BMI</span>
+          <span class="bmi-value">{{ result.bmi }}</span>
+        </div>
+        <span class="badge {{ result.colour }}">{{ result.category }}</span>
+      </div>
+
+      <div class="scale">
+        <div class="bar">
+          <span class="blue" style="width: 14%"></span>
+          <span class="green" style="width: 26%"></span>
+          <span class="orange" style="width: 20%"></span>
+          <span class="red" style="width: 40%"></span>
+        </div>
+        <span class="marker" style="left: {{ result.marker }}%"></span>
+        <div class="ticks">
+          <span style="left: 0%">15</span><span style="left: 14%">18.5</span><span style="left: 40%">25</span>
+          <span style="left: 60%">30</span><span style="left: 100%">40</span>
+        </div>
+      </div>
+
+      <p class="range">Healthy weight for your height: <strong>{{ result.weight_range }}</strong></p>
+
+      {% if result.age_note %}
+        <p class="note">{{ result.age_note }}</p>
+      {% endif %}
+
+      <h2>Suggestions</h2>
+      <ul class="tips">
+        {% for tip in result.suggestions %}<li>{{ tip }}</li>{% endfor %}
+      </ul>
+      <p class="disclaimer">General information only, not medical advice. BMI does not measure body fat directly.</p>
+    </section>
+    {% endif %}
+
+    <!-- History -->
+    <section class="card">
+      <h2>Your history</h2>
+      {% if history %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Date (UTC)</th><th>Age</th><th>Height</th><th>Weight</th><th>BMI</th><th>Category</th></tr>
+            </thead>
+            <tbody>
+              {% for row in history %}
+              <tr>
+                <td>{{ row.created_at }}</td>
+                <td>{{ row.age }}</td>
+                <td>{{ row.height_cm }} cm</td>
+                <td>{{ row.weight_kg }} kg</td>
+                <td>{{ row.bmi }}</td>
+                <td>{{ row.category }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <form method="post" action="{{ url_for('clear_history') }}">
+          <button type="submit" class="link">Clear my history</button>
+        </form>
+      {% else %}
+        <p class="muted">No calculations yet. Your results will appear here.</p>
+      {% endif %}
+    </section>
+
+    <footer>Smart Mass &middot; BMI = weight (kg) / height (m)&sup2;</footer>
+  </main>
+
+  <script src="/script.js"></script>
+</body>
+</html>
